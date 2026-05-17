@@ -282,6 +282,10 @@
   <input type="text" id="add-title" placeholder="Title">
   <input type="text" id="add-author" placeholder="Author">
   <div class="form-grid">
+    <input type="number" id="add-pages" placeholder="Page count (optional)" min="1" max="9999">
+    <input type="text" id="add-genre" placeholder="Genre or tag (optional)">
+  </div>
+  <div class="form-grid">
     <input type="date" id="add-started" title="Started">
     <input type="date" id="add-finished" title="Finished (leave blank if reading)">
   </div>
@@ -406,6 +410,8 @@ function bindAddStars() {
 function addBook() {
   const title = document.getElementById('add-title').value.trim();
   const author = document.getElementById('add-author').value.trim();
+  const pages = parseInt(document.getElementById('add-pages').value, 10) || null;
+  const genre = document.getElementById('add-genre').value.trim();
   const started = document.getElementById('add-started').value;
   const finished = document.getElementById('add-finished').value;
   const status = document.getElementById('add-status').value;
@@ -420,6 +426,7 @@ function addBook() {
   books.push({
     id: uid(),
     title, author,
+    pages, genre,
     started: started || null,
     finished: finished || null,
     status: s,
@@ -432,6 +439,8 @@ function addBook() {
   // Reset
   document.getElementById('add-title').value = '';
   document.getElementById('add-author').value = '';
+  document.getElementById('add-pages').value = '';
+  document.getElementById('add-genre').value = '';
   document.getElementById('add-started').value = '';
   document.getElementById('add-finished').value = '';
   document.getElementById('add-notes').value = '';
@@ -466,6 +475,8 @@ function renderBookList(filter, listEl) {
           ${b.started ? 'started ' + fmtDate(b.started) : ''}
           ${b.started && b.finished ? ' • ' : ''}
           ${b.finished ? 'finished ' + fmtDate(b.finished) : ''}
+          ${b.pages ? ' • ' + b.pages + ' pp' : ''}
+          ${b.genre ? ' • <em>' + escapeHtml(b.genre) + '</em>' : ''}
           ${b.rating ? ' • <span class="stars-display">' + '★'.repeat(b.rating) + '</span>' : ''}
         </div>
         ${b.notes ? `<div class="notes">${escapeHtml(b.notes)}</div>` : ''}
@@ -546,15 +557,23 @@ function renderStats() {
   const rated = finished.filter(b => b.rating > 0);
   const avgRating = rated.length ? (rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(2) : '–';
 
+  const totalPages = finished.reduce((s, b) => s + (b.pages || 0), 0);
+  const thisYearPages = thisYearFinished.reduce((s, b) => s + (b.pages || 0), 0);
+  const goal = parseInt(localStorage.getItem('readinglog.goal.' + thisYear), 10) || 0;
+  const goalPct = goal ? Math.round((thisYearFinished.length / goal) * 100) : 0;
+  const goalDisplay = goal
+    ? `${thisYearFinished.length}/${goal} <span style="font-size:0.7rem;color:var(--ink-soft);">(${goalPct}%)</span>`
+    : `<button class="ghost" style="padding:0.25rem 0.6rem;font-size:0.7rem;" onclick="setYearGoal()">Set goal</button>`;
+
   document.getElementById('stats-grid').innerHTML = `
     <div class="stat"><div class="n">${finished.length}</div><div class="l">total read</div></div>
     <div class="stat"><div class="n">${thisYearFinished.length}</div><div class="l">${thisYear}</div></div>
     <div class="stat"><div class="n">${reading.length}</div><div class="l">reading</div></div>
     <div class="stat"><div class="n">${wishlist.length}</div><div class="l">wishlist</div></div>
     <div class="stat"><div class="n">${avgRating}</div><div class="l">avg ★</div></div>
-    <div class="stat"><div class="n">${rated.length}</div><div class="l">rated</div></div>
-    <div class="stat"><div class="n">${new Set(finished.map(b => b.author).filter(Boolean)).size}</div><div class="l">authors</div></div>
     <div class="stat"><div class="n">${finished.filter(b => b.rating === 5).length}</div><div class="l">5★ reads</div></div>
+    <div class="stat"><div class="n">${totalPages || '–'}</div><div class="l">total pages</div></div>
+    <div class="stat"><div class="n" style="font-size:1.05rem;line-height:1.6;">${goalDisplay}</div><div class="l">${thisYear} goal</div></div>
   `;
 
   // Favorite authors
@@ -605,8 +624,23 @@ function exportJSON() {
   a.click();
 }
 
+function setYearGoal() {
+  const thisYear = new Date().getFullYear();
+  const current = parseInt(localStorage.getItem('readinglog.goal.' + thisYear), 10) || '';
+  const n = prompt(`How many books in ${thisYear}? (blank to clear)`, current);
+  if (n === null) return;
+  const v = parseInt(n, 10);
+  if (n === '' || isNaN(v)) {
+    localStorage.removeItem('readinglog.goal.' + thisYear);
+  } else {
+    localStorage.setItem('readinglog.goal.' + thisYear, String(v));
+  }
+  renderStats();
+}
+window.setYearGoal = setYearGoal;
+
 function exportCSV() {
-  const cols = ['title','author','status','started','finished','rating','notes'];
+  const cols = ['title','author','pages','genre','status','started','finished','rating','notes'];
   const lines = [cols.join(',')];
   books.forEach(b => {
     lines.push(cols.map(c => {
