@@ -465,7 +465,11 @@ function renderBookList(filter, listEl) {
     return (b.addedAt || '').localeCompare(a.addedAt || '');
   });
 
-  listEl.innerHTML = filtered.map(b => `
+  listEl.innerHTML = filtered.map(b => {
+    const showProgress = filter === 'reading' && b.pages && b.pages > 0;
+    const currentPage = b.currentPage || 0;
+    const pct = showProgress ? Math.round((currentPage / b.pages) * 100) : 0;
+    return `
     <div class="book">
       <div class="badge ${b.status}"></div>
       <div class="body">
@@ -479,6 +483,17 @@ function renderBookList(filter, listEl) {
           ${b.genre ? ' • <em>' + escapeHtml(b.genre) + '</em>' : ''}
           ${b.rating ? ' • <span class="stars-display">' + '★'.repeat(b.rating) + '</span>' : ''}
         </div>
+        ${showProgress ? `
+          <div style="margin-top:0.5rem;display:flex;gap:0.5rem;align-items:center;">
+            <input type="number" data-progress-id="${b.id}" value="${currentPage}" min="0" max="${b.pages}"
+              style="width:70px;border:1px solid var(--border);background:#fff;border-radius:4px;padding:0.3rem 0.5rem;font-family:inherit;font-size:0.85rem;">
+            <span style="color:var(--ink-faint);font-size:0.78rem;">/ ${b.pages} pp</span>
+            <div style="flex:1;height:4px;background:var(--bg);border-radius:2px;overflow:hidden;margin-left:0.5rem;">
+              <div style="width:${pct}%;height:100%;background:var(--accent);"></div>
+            </div>
+            <span style="color:var(--accent);font-size:0.78rem;font-weight:600;min-width:38px;text-align:right;">${pct}%</span>
+          </div>
+        ` : ''}
         ${b.notes ? `<div class="notes">${escapeHtml(b.notes)}</div>` : ''}
         <div class="actions">
           ${b.status !== 'finished' ? `<button class="ghost" data-action="finish" data-id="${b.id}">Mark finished</button>` : ''}
@@ -487,8 +502,31 @@ function renderBookList(filter, listEl) {
           <button class="ghost" data-action="delete" data-id="${b.id}">Delete</button>
         </div>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
+
+  // Wire progress inputs
+  listEl.querySelectorAll('[data-progress-id]').forEach(el => {
+    el.addEventListener('change', e => {
+      const id = e.target.dataset.progressId;
+      const book = books.find(b => b.id === id);
+      if (!book) return;
+      const newPage = parseInt(e.target.value, 10) || 0;
+      book.currentPage = Math.max(0, Math.min(book.pages, newPage));
+      saveBooks();
+      // Auto-mark finished if reached end
+      if (book.currentPage === book.pages && book.status !== 'finished') {
+        if (confirm('You finished "' + book.title + '"! Mark as finished?')) {
+          book.status = 'finished';
+          book.finished = new Date().toISOString().split('T')[0];
+          saveBooks();
+          renderAll();
+          return;
+        }
+      }
+      renderBookList('reading', listEl);
+    });
+  });
 }
 
 function renderReading() { renderBookList('reading', document.getElementById('reading-list')); }
