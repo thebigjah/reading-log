@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reading Log, books, kept honest | Elijah Purcell</title>
 <meta name="description" content="A reading log with real stats: books in, books out, ratings, notes, a year-end picture. By Elijah Purcell, Purcell Ventures LLC.">
-<meta property="og:title" content="Reading Log — books, kept honest">
+<meta property="og:title" content="Reading Log, books, kept honest">
 <meta property="og:description" content="A reading log with real stats: books in, books out, ratings, notes, a year-end picture. By Elijah Purcell, Purcell Ventures LLC.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +16,7 @@
     READING LOG · personal library / shelf of paperback spines
     -----------------------------------------------------------
     Theme: a small private library. Books shown as paperback
-    cover blocks — color-band top with title in Libre Bodoni
+    cover blocks, color-band top with title in Libre Bodoni
     italic, author byline below in Baskerville, rating as gilt
     stars. Library-stamp 'CHECKED OUT' state markers. Single
     'BOOKPLATE' coat-of-arms in the header.
@@ -233,7 +233,7 @@
     box-shadow: 2px 4px 12px rgba(58, 36, 18, 0.10);
   }
   .book:last-child { margin-bottom: 0; }
-  /* The book "cover" — color band on the left */
+  /* The book "cover", color band on the left */
   .book .badge {
     flex-shrink: 0;
     width: 64px; height: 92px;
@@ -260,7 +260,7 @@
   .badge.done { background: var(--olive); }
   .badge.reading { background: var(--rust); }
   .badge.wishlist { background: var(--teal); }
-  /* Vary book-spine colors per child (using nth-child cycling — done/reading/wishlist still applied via status class) */
+  /* Vary book-spine colors per child (using nth-child cycling, done/reading/wishlist still applied via status class) */
 
   .book .body { flex: 1; min-width: 0; }
   .book .title {
@@ -427,7 +427,7 @@
     <span style="color:var(--ink-soft);font-size:0.88rem;">Rating:</span>
     <div class="stars" id="add-stars" data-rating="0"></div>
   </div>
-  <textarea id="add-notes" placeholder="Notes (optional — the part you'll forget in a year)"></textarea>
+  <textarea id="add-notes" placeholder="Notes (optional, the part you'll forget in a year)"></textarea>
   <button id="add-btn">Add book</button>
 </div>
 
@@ -474,7 +474,7 @@
   <p>No algorithm. No leaderboards. Just what you read.<br>
   <a href="https://github.com/thebigjah/reading-log">github.com/thebigjah/reading-log</a>
   </p>
-  <div class="credit">— PURCELLVENTURES.CO —</div>
+  <div class="credit">, PURCELLVENTURES.CO,</div>
 </footer>
 
 </div>
@@ -769,7 +769,7 @@ function renderStats() {
   document.getElementById('year-by-month').innerHTML = byMonth.map(m => `
     <div class="row-author">
       <span class="name">${m.month}</span>
-      <span class="meta">${m.books.length ? m.books.map(b => escapeHtml(b.title)).join(', ') : '—'}</span>
+      <span class="meta">${m.books.length ? m.books.map(b => escapeHtml(b.title)).join(', ') : ', '}</span>
     </div>
   `).join('');
 }
